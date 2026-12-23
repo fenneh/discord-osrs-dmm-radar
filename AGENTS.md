@@ -4,10 +4,11 @@ Guide for coding agents working in the `discord-osrs-dmm-radar` repository.
 
 ## Dev commands
 
-This repo uses Python 3.12+ standard library only (no `pyproject.toml`, no external packages, no test suite, and no lint/test CI workflow).
+This repo uses Python 3.12+ standard library only (no `pyproject.toml`, no external packages, and no lint/test CI workflow). Unit tests use stdlib `unittest`.
 
 ```bash
 python3 -m py_compile dmm.py                                          # syntax check
+python3 -m unittest discover -v                                       # run unit tests
 python3 dmm.py dump                                                   # live fetch; prints first 3 parsed pins
 DISCORD_WEBHOOK_URL=... python3 dmm.py preview 3                      # posts 3 recent verified pins to webhook
 DISCORD_WEBHOOK_URL=... STATE_FILE=./data/seen.json python3 dmm.py loop  # run poller locally
@@ -20,6 +21,7 @@ docker build -t dmm-radar .                                           # build co
 
 ```text
 dmm.py                       # Poller, SvelteKit devalue expander, Discord embeds, event scheduler, CLI
+test_dmm.py                  # Stdlib unittest coverage for parser, state persistence, webhook retries, and poller
 Dockerfile                   # python:3.12-slim image running `python dmm.py loop` with `/app/data`
 Procfile                     # Worker process entrypoint (`worker: python dmm.py loop`)
 .env.example                 # Core env vars (omits optional EVENTS_WEBHOOK_URL, WATCH_TTL_HOURS, EVENT_LEAD_MINUTES)
@@ -49,7 +51,7 @@ Procfile                     # Worker process entrypoint (`worker: python dmm.py
 7. **Hardcoded schedule and timezone copy (`DAYS`, `SCHEDULE`, `build_event_embed()`)**:
    - `DAYS` is hardcoded for Season 3 (June 6-15, 2026, with June 11 intentionally omitted).
    - `SCHEDULE` fires on UTC timestamps (`09:00` blood money, `15:00`/`23:00` missions, `19:00` breach) while embed text hardcodes BST labels (`16:00`/`00:00`/`20:00 BST`).
-   - `build_event_embed()` hardcodes `"in 10 minutes"` in breach and mission titles even when `EVENT_LEAD_MINUTES` is changed.
+   - `build_event_embed()` derives breach and mission countdown titles from `EVENT_LEAD` (`EVENT_LEAD_MINUTES`).
 8. **Import-time env evaluation**:
    - All environment variables (`STATE_FILE`, `POLL_INTERVAL`, `WEBHOOK_URL`, `EVENTS_WEBHOOK_URL`, `WATCH_TTL`, `EVENT_LEAD`) are read at module import time. Any test or script importing `dmm` must set env vars beforehand or patch the module globals directly.
 9. **Liveness heartbeat (`run_once()`)**:
